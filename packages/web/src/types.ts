@@ -115,18 +115,6 @@ export interface StartReviewResponse {
   userNote: string | null;
 }
 
-export interface ReviewMeta {
-  jobId: string;
-  model: string;
-  tone: Tone;
-  promptVersion: string;
-  userNote?: string | null;
-  temperature?: number;
-  maxOutputTokens?: number;
-  thinkingLevel?: string;
-  replay?: boolean;
-}
-
 export interface ReviewUsage {
   promptTokens?: number | null;
   outputTokens?: number | null;

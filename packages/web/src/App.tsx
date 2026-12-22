@@ -3,7 +3,6 @@ import { api, errorMessage } from './api';
 import type {
   HistoryItem,
   ReviewDone,
-  ReviewMeta,
   ScrapeResult,
   Tone,
   View,
@@ -49,7 +48,6 @@ export default function App() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyPulse, setHistoryPulse] = useState(false);
   const [noteMax, setNoteMax] = useState(600);
-  const [snapshotTtlHours, setSnapshotTtlHours] = useState(24);
   const [inspectorId, setInspectorId] = useState<number | null>(null);
 
   const canvasRef = useRef<HTMLElement>(null);
@@ -93,7 +91,6 @@ export default function App() {
       .then((cfg) => {
         if (!alive) return;
         if (cfg.userNoteMaxLength) setNoteMax(cfg.userNoteMaxLength);
-        if (cfg.snapshotTtlHours) setSnapshotTtlHours(cfg.snapshotTtlHours);
       })
       .catch(() => undefined);
     return () => {
@@ -161,8 +158,6 @@ export default function App() {
   const [scraped, setScraped] = useState<ScrapeResult | null>(null);
   const [scraping, setScraping] = useState(false);
   const [scrapeError, setScrapeError] = useState<string | null>(null);
-  const [scrapeStartedAt, setScrapeStartedAt] = useState<number | null>(null);
-  const [elapsed, setElapsed] = useState(0);
   const scrapeTokenRef = useRef(0);
 
   /* ---------------------------------------------------------------- review */
@@ -172,7 +167,6 @@ export default function App() {
   const [streamText, setStreamText] = useState('');
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [result, setResult] = useState<ReviewDone | null>(null);
-  const [reviewMeta, setReviewMeta] = useState<ReviewMeta | null>(null);
   const [stopped, setStopped] = useState(false);
   const esRef = useRef<EventSource | null>(null);
   const runTokenRef = useRef(0);
@@ -194,15 +188,6 @@ export default function App() {
     },
     [],
   );
-
-  useEffect(() => {
-    if (!scraping || scrapeStartedAt === null) return;
-    setElapsed(Math.floor((Date.now() - scrapeStartedAt) / 1000));
-    const id = window.setInterval(() => {
-      setElapsed(Math.floor((Date.now() - scrapeStartedAt) / 1000));
-    }, 500);
-    return () => window.clearInterval(id);
-  }, [scraping, scrapeStartedAt]);
 
   useEffect(() => {
     if (streaming) outputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -227,7 +212,6 @@ export default function App() {
     setStreamText('');
     setResult(null);
     setStopped(false);
-    setReviewMeta(null);
     setStreaming(true);
 
     try {
@@ -247,15 +231,6 @@ export default function App() {
         es.close();
         if (esRef.current === es) esRef.current = null;
       };
-
-      es.addEventListener('meta', (ev) => {
-        if (runId !== runTokenRef.current) return;
-        try {
-          setReviewMeta(JSON.parse((ev as MessageEvent).data) as ReviewMeta);
-        } catch {
-          /* ignore malformed frame */
-        }
-      });
 
       es.addEventListener('token', (ev) => {
         if (runId !== runTokenRef.current) return;
@@ -352,13 +327,10 @@ export default function App() {
     const token = ++scrapeTokenRef.current;
     setScraping(true);
     setScrapeError(null);
-    setScrapeStartedAt(Date.now());
-    setElapsed(0);
     setScraped(null);
     setResult(null);
     setStreamText('');
     setReviewError(null);
-    setReviewMeta(null);
     setStopped(false);
 
     try {
@@ -369,10 +341,7 @@ export default function App() {
       if (token !== scrapeTokenRef.current) return;
       setScrapeError(errorMessage(err));
     } finally {
-      if (token === scrapeTokenRef.current) {
-        setScraping(false);
-        setScrapeStartedAt(null);
-      }
+      if (token === scrapeTokenRef.current) setScraping(false);
     }
   };
 
@@ -454,13 +423,11 @@ export default function App() {
     setScraped(null);
     setScrapeError(null);
     setScraping(false);
-    setScrapeStartedAt(null);
     setNote('');
     setTone('natural');
     setResult(null);
     setStreamText('');
     setReviewError(null);
-    setReviewMeta(null);
     setStopped(false);
     setStreaming(false);
     setHistoryOpen(false);
@@ -508,14 +475,13 @@ export default function App() {
               <header className="hero">
                 <span className="hero-eyebrow">
                   <SparklesIcon size={14} />
-                  AI product review writer
+                  Review writer
                 </span>
                 <h1>
-                  Turn any product link into a review that <span className="hl">sounds like you.</span>
+                  Turn a product link into a review that <span className="hl">sounds like you.</span>
                 </h1>
                 <p className="hero-lede">
-                  Paste a listing from Amazon, Flipkart, Meesho or any store. We read the real product details and buyer
-                  reviews, then draft 4–5 honest lines you can post right away.
+                  Paste a product link, add your take if you want, and get a ready-to-post review in seconds.
                 </p>
               </header>
 
@@ -557,7 +523,7 @@ export default function App() {
                 </form>
                 <p className="url-hint">
                   <LockIcon size={13} />
-                  Works with Amazon, Flipkart, Meesho and most product pages. Keys and data stay on your server.
+                  Works with most product pages.
                 </p>
 
                 <div className="note-field">
@@ -627,13 +593,9 @@ export default function App() {
                     <span className="spinner dark" />
                     <div>
                       <strong>Reading the listing…</strong>
-                      <span className="loading-time">{elapsed}s elapsed</span>
                     </div>
                   </div>
-                  <p>
-                    Fetching product details and buyer reviews through Bright Data. This usually takes 20–90 seconds;
-                    links scraped in the last {snapshotTtlHours} {snapshotTtlHours === 1 ? 'hour' : 'hours'} are instant.
-                  </p>
+                  <p>This can take a moment.</p>
                   <div className="skeleton-lines" aria-hidden="true">
                     <span />
                     <span />
@@ -654,13 +616,7 @@ export default function App() {
 
               {scraped && (
                 <div ref={previewRef} className="scroll-anchor">
-                  <ProductPreview
-                    product={scraped.product}
-                    reviews={scraped.existingReviews}
-                    cached={scraped.cached}
-                    adapter={scraped.adapter}
-                    warnings={scraped.warnings}
-                  />
+                  <ProductPreview product={scraped.product} />
                 </div>
               )}
 
@@ -670,7 +626,6 @@ export default function App() {
                     streaming={streaming}
                     text={streamText}
                     result={result}
-                    meta={reviewMeta}
                     stopped={stopped}
                     error={reviewError}
                     isFavorite={resultFavorite}
@@ -683,11 +638,9 @@ export default function App() {
               )}
 
               <footer className="canvas-foot">
-                <span>4–5 grounded lines</span>
+                <span>4–6 line reviews</span>
                 <span className="h-dot" />
-                <span>Word-by-word streaming</span>
-                <span className="h-dot" />
-                <span>Searchable history</span>
+                <span>Ready to copy</span>
               </footer>
             </>
           )}

@@ -37,11 +37,10 @@ export const config = {
   // Gemini (server-side only)
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() ?? '',
   geminiModel: process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite',
-  // Requested guardrail: temperature 0.5-0.8, output <= ~350 tokens.
+  // Guardrails: temperature 0.5-0.8, output capped so 4-6 lines fit without rambling.
   geminiTemperature: clamp(numEnv('GEMINI_TEMPERATURE', 0.7), 0.5, 0.8),
-  geminiMaxTokens: clamp(intEnv('GEMINI_MAX_OUTPUT_TOKENS', 350), 120, 400),
-  // MINIMAL avoids hidden thinking tokens eating the 350-token output budget:
-  // with LOW, a real prompt spent 343 of 350 tokens thinking and truncated the review.
+  geminiMaxTokens: clamp(intEnv('GEMINI_MAX_OUTPUT_TOKENS', 450), 120, 500),
+  // MINIMAL avoids hidden thinking tokens eating the output budget.
   geminiThinkingLevel: process.env.GEMINI_THINKING_LEVEL?.trim() || 'MINIMAL',
 
   // Bright Data (server-side only)

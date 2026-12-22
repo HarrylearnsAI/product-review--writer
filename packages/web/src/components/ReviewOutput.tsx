@@ -1,12 +1,10 @@
-import type { ReviewDone, ReviewMeta } from '../types';
-import { toneLabel } from '../format';
+import type { ReviewDone } from '../types';
 import { AlertIcon, CheckIcon, CopyIcon, RefreshIcon, SparklesIcon, StarIcon, StopIcon } from './Icons';
 
 interface ReviewOutputProps {
   streaming: boolean;
   text: string;
   result: ReviewDone | null;
-  meta: ReviewMeta | null;
   stopped: boolean;
   error: string | null;
   isFavorite: boolean;
@@ -20,7 +18,6 @@ export function ReviewOutput({
   streaming,
   text,
   result,
-  meta,
   stopped,
   error,
   isFavorite,
@@ -31,19 +28,6 @@ export function ReviewOutput({
 }: ReviewOutputProps) {
   const displayText = result ? result.reviewText : text;
   const status = streaming ? 'live' : result ? 'done' : error ? 'error' : stopped ? 'stopped' : 'live';
-
-  const tokens = result?.usage?.totalTokens;
-  const metaBits: string[] = [];
-  if (result) {
-    metaBits.push(result.model);
-    metaBits.push(`${toneLabel(result.tone)} tone`);
-    metaBits.push(`${result.lineCount} ${result.lineCount === 1 ? 'line' : 'lines'}`);
-    if (typeof tokens === 'number') metaBits.push(`${tokens} tokens`);
-  } else if (meta) {
-    metaBits.push(meta.model);
-    metaBits.push(`${toneLabel(meta.tone)} tone`);
-    if (typeof meta.temperature === 'number') metaBits.push(`temp ${meta.temperature}`);
-  }
 
   return (
     <section className={`result result-${status}`} aria-label="Generated review">
@@ -61,19 +45,16 @@ export function ReviewOutput({
         {!streaming && result && (
           <span className="status-chip done">
             <CheckIcon size={12} strokeWidth={2.4} />
-            Saved to history
+            Ready
           </span>
         )}
         {!streaming && !result && stopped && <span className="status-chip stopped">Stopped</span>}
         {!streaming && !result && error && (
           <span className="status-chip error">
             <AlertIcon size={12} />
-            Not finished
+            Couldn&apos;t finish
           </span>
         )}
-        <span className="result-count">
-          {result ? `${result.lineCount} / 4–5 lines` : streaming ? 'target 4–5 lines' : ''}
-        </span>
       </div>
 
       {(displayText || streaming) && (
@@ -83,7 +64,7 @@ export function ReviewOutput({
         </div>
       )}
 
-      {!displayText && streaming && <p className="result-waiting">Reading the listing and picking the right words…</p>}
+      {!displayText && streaming && <p className="result-waiting">Writing your review…</p>}
 
       {error && (
         <div className="alert alert-error result-error" role="alert">
@@ -93,9 +74,7 @@ export function ReviewOutput({
       )}
 
       {!streaming && stopped && !result && (
-        <p className="result-stopped-note">
-          Generation was stopped, so this draft wasn&apos;t saved to history. You can copy it or try again.
-        </p>
+        <p className="result-stopped-note">Stopped before it was saved. You can copy this draft or try again.</p>
       )}
 
       {(streaming || displayText || result || stopped || error) && (
@@ -109,7 +88,7 @@ export function ReviewOutput({
             <>
               <button type="button" className="btn btn-sm btn-outline" onClick={onCopy} disabled={!displayText}>
                 <CopyIcon size={15} />
-                Copy review
+                Copy
               </button>
               <button type="button" className="btn btn-sm btn-outline" onClick={onRegenerate}>
                 <RefreshIcon size={15} />
@@ -128,8 +107,6 @@ export function ReviewOutput({
               )}
             </>
           )}
-          <span className="spacer" />
-          {metaBits.length > 0 && <span className="result-meta">{metaBits.join(' · ')}</span>}
         </div>
       )}
     </section>

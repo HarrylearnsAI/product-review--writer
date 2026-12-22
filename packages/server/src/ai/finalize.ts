@@ -1,5 +1,5 @@
 /**
- * Turns raw model output into the final 4-5 line review stored in history.
+ * Turns raw model output into the final 4-6 line review stored in history.
  * Removes markdown artifacts and enforces the line structure where possible
  * without inventing new content.
  */
@@ -8,6 +8,9 @@ export interface FinalizedReview {
   lines: string[];
   lineCount: number;
 }
+
+const MIN_LINES = 4;
+const MAX_LINES = 6;
 
 function splitSentences(line: string): string[] {
   return line
@@ -32,16 +35,16 @@ function cleanLine(raw: string): string {
   return line;
 }
 
-function mergeToFive(lines: string[]): string[] {
-  if (lines.length <= 5) return lines;
-  return [...lines.slice(0, 4), lines.slice(4).join(' ')];
+function mergeToMax(lines: string[], max: number): string[] {
+  if (lines.length <= max) return lines;
+  return [...lines.slice(0, max - 1), lines.slice(max - 1).join(' ')];
 }
 
-function expandToFour(lines: string[]): string[] {
+function expandToMin(lines: string[], min: number, max: number): string[] {
   // Only redistributes existing sentences; never adds new content.
   const sentences = lines.flatMap(splitSentences).filter(Boolean);
-  if (sentences.length >= 4 && sentences.length <= 5) return sentences;
-  if (sentences.length > 5) return mergeToFive(sentences);
+  if (sentences.length >= min && sentences.length <= max) return sentences;
+  if (sentences.length > max) return mergeToMax(sentences, max);
   return lines;
 }
 
@@ -60,11 +63,11 @@ export function normalizeReviewLines(raw: string): FinalizedReview {
     lines = splitSentences(lines[0]);
   }
 
-  if (lines.length > 0 && lines.length < 4) {
-    lines = expandToFour(lines);
+  if (lines.length > 0 && lines.length < MIN_LINES) {
+    lines = expandToMin(lines, MIN_LINES, MAX_LINES);
   }
-  if (lines.length > 5) {
-    lines = mergeToFive(lines);
+  if (lines.length > MAX_LINES) {
+    lines = mergeToMax(lines, MAX_LINES);
   }
 
   // Final dedupe of accidental repeated lines, preserving order.
@@ -76,7 +79,11 @@ export function normalizeReviewLines(raw: string): FinalizedReview {
     return true;
   });
 
-  if (lines.length > 5) lines = mergeToFive(lines);
+  if (lines.length > MAX_LINES) lines = mergeToMax(lines, MAX_LINES);
+  if (lines.length > 0 && lines.length < MIN_LINES) {
+    lines = expandToMin(lines, MIN_LINES, MAX_LINES);
+  }
+  if (lines.length > MAX_LINES) lines = mergeToMax(lines, MAX_LINES);
 
   return { text: lines.join('\n'), lines, lineCount: lines.length };
 }

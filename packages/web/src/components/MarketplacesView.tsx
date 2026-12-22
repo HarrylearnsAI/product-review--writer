@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, errorMessage } from '../api';
 import type { MarketplaceInfo } from '../types';
-import { adapterLabel } from '../format';
 import { AlertIcon, GlobeIcon, StoreIcon } from './Icons';
 
 export function MarketplacesView() {
@@ -30,32 +29,25 @@ export function MarketplacesView() {
       <header className="view-head">
         <span className="hero-eyebrow">
           <StoreIcon size={14} />
-          Marketplaces
+          Stores
         </span>
-        <h1>Where we can pull listings from.</h1>
-        <p className="hero-lede">
-          Amazon and Flipkart use dedicated Bright Data datasets. Meesho and every other store go through the Fetch API
-          with a generic JSON-LD and meta parser — so any public product page works.
-        </p>
+        <h1>Supported stores</h1>
+        <p className="hero-lede">Works with popular stores and most public product pages.</p>
       </header>
 
       {loading && (
         <div className="view-state">
           <span className="spinner dark" />
-          <span>Checking marketplaces…</span>
+          <span>Loading…</span>
         </div>
       )}
 
       {!loading && error && (
         <div className="view-state card">
-          <span className="empty-icon error">
-            <AlertIcon size={20} />
-          </span>
-          <strong>Couldn&apos;t load marketplaces</strong>
+          <span className="empty-icon error"><AlertIcon size={20} /></span>
+          <strong>Couldn&apos;t load stores</strong>
           <p>{error}</p>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => void load()}>
-            Try again
-          </button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => void load()}>Try again</button>
         </div>
       )}
 
@@ -69,36 +61,17 @@ export function MarketplacesView() {
               <div className="mp-body">
                 <div className="mp-head">
                   <h3>{mp.name}</h3>
-                  <span className="tag mono">{mp.code}</span>
                   <span className={`status-pill ${mp.configured ? 'ok' : 'off'}`}>
                     <span className="dot" />
-                    {mp.configured ? 'Ready' : 'API key missing'}
+                    {mp.configured ? 'Ready' : 'Unavailable'}
                   </span>
                 </div>
-                <p className="mp-notes">{mp.notes}</p>
-                <div className="mp-tags">
-                  {mp.domains.map((domain) => (
-                    <span className="tag" key={domain}>
-                      {domain === '*' ? 'any store domain' : domain}
-                    </span>
-                  ))}
-                </div>
-                <div className="mp-adapter">
-                  {adapterLabel(mp.adapter)} <code>{mp.adapter}</code>
-                </div>
+                <p className="mp-notes">{mp.name === 'Other store' ? 'Paste a link from most public product pages.' : `Paste a ${mp.name} product link to get started.`}</p>
               </div>
             </article>
           ))}
         </div>
       )}
-
-      <div className="info-banner">
-        <AlertIcon size={16} />
-        <p>
-          Scraping only reads public listing data through Bright Data. The writer never invents specs, prices or ratings —
-          if the page doesn&apos;t show it, the review won&apos;t claim it.
-        </p>
-      </div>
     </div>
   );
 }

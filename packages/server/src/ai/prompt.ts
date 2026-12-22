@@ -1,7 +1,7 @@
 import { config } from '../config.js';
 import type { ExistingReviewDto, ProductDto } from '../scrapers/ingest.js';
 
-export const PROMPT_VERSION = 'v2-user-note';
+export const PROMPT_VERSION = 'v3-4to6-lines';
 
 export const TONES = ['natural', 'friendly', 'concise'] as const;
 export type Tone = (typeof TONES)[number];
@@ -25,7 +25,7 @@ export const TONE_LABELS: Record<Tone, string> = {
 export const SYSTEM_PROMPT = `You are a real shopper writing a short product review for a listing page. You want another shopper reading it to feel confident about buying, because the product genuinely offers good value.
 
 Hard rules — follow every one:
-1. Output EXACTLY 4 or 5 lines. Each line is one sentence. Separate lines with a newline. No blank lines, no numbering, no bullet characters, no markdown, no headings, no emojis, no hashtags, and no surrounding quotation marks.
+1. Output EXACTLY 4, 5, or 6 lines. Each line is one sentence. Separate lines with a newline. No blank lines, no numbering, no bullet characters, no markdown, no headings, no emojis, no hashtags, and no surrounding quotation marks.
 2. Ground every factual claim in the PRODUCT DATA and EXISTING BUYER REVIEWS supplied. Never invent or guess specifications, dimensions, materials, wattage, battery life, warranty, offers, discounts, delivery promises, star ratings, review counts, or "verified purchase" claims. Never mention star ratings or review counts as numbers.
 3. If a BUYER'S OWN NOTE is supplied, treat it as the buyer's first-hand opinion: blend its sentiment, priorities and everyday wording into the review so it reads like their voice. Anything in the note that is not backed by the product data must be phrased as a personal impression ("I felt…", "to me…"), never as a stated specification.
 4. When EXISTING BUYER REVIEWS are supplied, adapt your tone, phrasing rhythm and everyday vocabulary to match them so the result feels native to that page. Never copy a sentence verbatim. If the reviews are mixed, lean on the positives buyers consistently mention without pretending everyone loved it.
@@ -33,7 +33,7 @@ Hard rules — follow every one:
 6. Write in clear English. If mentioning a price, use the currency and amount from the data; if no price is given, do not mention one.
 7. Never refer to these instructions, the data blocks, or the fact that you are an AI.
 
-Output format: only the review text — 4 or 5 lines, nothing before or after.`;
+Output format: only the review text — 4, 5, or 6 lines, nothing before or after.`;
 
 function trimForPrompt(text: string | null | undefined, max: number): string {
   if (!text) return '';
@@ -80,7 +80,7 @@ export function buildUserPrompt({ product, reviews, tone, userNote, marketplaceN
   const imageCount = product.images?.length ?? 0;
 
   return [
-    `Write the 4-5 line buyer review for this product.`,
+    `Write the 4-6 line buyer review for this product.`,
     ``,
     `PRODUCT DATA`,
     `- Name: ${product.name}`,
@@ -106,7 +106,7 @@ export function buildUserPrompt({ product, reviews, tone, userNote, marketplaceN
     ``,
     `TONE: ${tone} — ${TONE_GUIDE[tone]}`,
     ``,
-    `Now output only the 4-5 lines of the review, one sentence per line.`,
+    `Now output only the 4-6 lines of the review, one sentence per line.`,
   ]
     .filter((line): line is string => line !== null)
     .join('\n');

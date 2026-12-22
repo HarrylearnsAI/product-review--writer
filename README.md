@@ -1,19 +1,18 @@
 # Review Writer
 
 Turn any product link (Amazon, Flipkart, Meesho or most other stores) into a
-4–5 line buyer review that sounds like a real shopper — grounded in the actual
+4–6 line buyer review that sounds like a real shopper — grounded in the actual
 listing, adapted to existing buyer reviews, optionally blended with your own
-take, and streamed word by word.
+take, and streamed as it is written.
 
 Everything sensitive stays on the server: Gemini and Bright Data keys plus
-PostgreSQL live only in `packages/server` / `.env`. The browser bundle (and the
-Cordova WebView) never receive them.
+PostgreSQL live only in `packages/server` / `.env`. The browser bundle never
+receives them.
 
 ```
 packages/
   server/   Express 5 API (REST + SSE), Bright Data scrapers, Gemini client, PostgreSQL layer
   web/      React 19 + Vite 6 SPA (served by Express in production)
-  cordova/  Thin Android/iOS wrapper that loads the hosted web app (outside npm workspaces)
 ```
 
 ---
@@ -25,14 +24,14 @@ packages/
   Data datasets with a generic Fetch API fallback. Raw payloads are stored
   separately from normalized fields, so parser/prompt changes never need a paid
   re-scrape.
-- **A review that reads human** — exactly 4–5 sentences, one per line, in a
+- **A review that reads human** — exactly 4–6 lines, one per line, in a
   natural / friendly / concise voice, matched to the listing's existing buyer
   reviews and grounded in the scraped data. No invented specs, star ratings or
   "verified purchase" claims.
 - **Optional "Your take" box** — type up to 600 characters of your own
   impression; the model blends that sentiment and wording into the review as a
   personal opinion, and the note is stored alongside the review in history.
-- **Live word-by-word streaming** — Server-Sent Events with a blinking caret,
+- **Live streaming** — Server-Sent Events with a blinking caret,
   Stop button, Regenerate, copy, and save-to-favorites.
 - **Searchable history** — every completed review is persisted in PostgreSQL
   (`review_history`) and searchable by product, review text, note or URL, with a
@@ -40,7 +39,7 @@ packages/
   review, your note, the product snapshot and the existing buyer reviews.
 - **Responsive three-zone UI** — left nav rail, center studio, right history
   panel on desktop; icon rail + slide-in history drawer on tablets; bottom tab
-  bar and mobile header on phones and in the Cordova shell.
+  bar and mobile header on phones.
 - **Zero-setup database** — an embedded PostgreSQL cluster starts automatically
   on first run (data under `packages/server/.pgdata`). Set `DATABASE_URL` to use
   your own PostgreSQL instead.
@@ -99,8 +98,8 @@ uses the optional Vite build-time variable below.
 | `BRIGHT_DATA_API_KEY` | — (required for scraping) | Bright Data API token for the Scraper API datasets. |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model id. |
 | `GEMINI_TEMPERATURE` | `0.7` | Clamped to `0.5–0.8`. |
-| `GEMINI_MAX_OUTPUT_TOKENS` | `350` | Clamped to `120–400` (guardrail around ~350 output tokens). |
-| `GEMINI_THINKING_LEVEL` | `MINIMAL` | Thinking level sent as `thinkingConfig.thinkingLevel`. Keep `MINIMAL`: with `LOW`, hidden thinking tokens consumed almost the whole 350-token budget and truncated the review. Don't add other thinking knobs (`thinkingBudget` is rejected alongside it by this model). |
+| `GEMINI_MAX_OUTPUT_TOKENS` | `450` | Clamped to `120–500`. |
+| `GEMINI_THINKING_LEVEL` | `MINIMAL` | Thinking level sent as `thinkingConfig.thinkingLevel`. Keep `MINIMAL`: with `LOW`, hidden thinking tokens can consume the output budget and truncate the review. Don't add other thinking knobs (`thinkingBudget` is rejected alongside it by this model). |
 | `PORT` / `HOST` | `8787` / `0.0.0.0` | Express listen address. |
 | `DATABASE_URL` | — | External PostgreSQL connection string. When set, embedded PostgreSQL is not started. |
 | `EMBEDDED_PG_PORT` / `EMBEDDED_PG_DIR` | `54329` / `packages/server/.pgdata` | Embedded cluster port and data directory. |
@@ -179,7 +178,7 @@ poll a snapshot, it can take up to the poll timeout (roughly 1–3 minutes).
    `streamGenerateContent?alt=sse` with:
    - `systemInstruction` = the review rules, `contents` = product data,
      existing buyer-review excerpts, the buyer's note, and the tone guide;
-   - `generationConfig`: `temperature` 0.7, `topP` 0.95, `maxOutputTokens` 350,
+   - `generationConfig`: `temperature` 0.7, `topP` 0.95, `maxOutputTokens` 450,
      `thinkingConfig.thinkingLevel = MINIMAL`.
    - The API key is sent in the `x-goog-api-key` header.
    - Transient `429/500/502/503/504` responses are retried up to 3 times with
@@ -188,7 +187,7 @@ poll a snapshot, it can take up to the poll timeout (roughly 1–3 minutes).
      deltas are emitted as whitespace-terminated word chunks (`onWord`).
 4. Each word chunk goes out as `event: token` / `data: {"t":"…"}`. Comment
    heartbeats are sent every 15 s.
-5. On completion the server normalizes the output into 4–5 clean lines
+5. On completion the server normalizes the output into 4–6 clean lines
    (`ai/finalize.ts`: strips markdown/quotes/bullets, splits or merges sentences
    without inventing content), saves a `review_history` row (including
    `user_note`, model, prompt version, usage and `job_id`) and marks the job
@@ -202,7 +201,7 @@ poll a snapshot, it can take up to the poll timeout (roughly 1–3 minutes).
 8. Errors after the stream has opened are sent as `event: error` with
    `{code, message}`; the connection is then closed.
 
-**Prompt rules in short** (`SYSTEM_PROMPT`): exactly 4 or 5 lines, one sentence
+**Prompt rules in short** (`SYSTEM_PROMPT`): exactly 4, 5, or 6 lines, one sentence
 per line, no markdown/numbering/emojis/quotes; every claim must come from the
 product data or existing reviews; never invent specs, warranty, delivery, star
 ratings or "verified purchase"; when existing reviews are mixed, lean on
@@ -277,19 +276,16 @@ Migrations live in `packages/server/migrations/` and run automatically at boot.
   1. **Left rail**: brand, Home / Saved / Marketplaces / Settings, history jump
      button, a small tip card, and the profile/plan pill.
   2. **Center canvas** on a soft peach → lavender → slate backdrop: hero, URL
-     composer with the optional "Your take" box (character counter, turns amber
-     near the limit), tone chips, and the **Get Review** CTA. Below it appear the
-     scraped product preview (image gallery, price, stars, description, "What
-     buyers mention" quote cards, warnings) and the streaming review card with a
-     blinking caret, Copy / Regenerate / Save / Stop actions and model metadata.
-     Loading shows a skeleton card with an elapsed-seconds timer.
-  3. **Right history panel**: "New review" button, debounced search, Favorites
-     filter chip with counts, skeleton loading, paginated list of review cards
-     with thumbnail, snippet, marketplace, relative time and favorite toggle.
+     composer with the optional "Your take" box, tone chips, and the **Get
+     Review** CTA. Below it appear a compact product preview (image, name, price,
+     short description) and the review card with Copy / Regenerate / Save / Stop
+     actions.
+  3. **Right history panel**: "New review" button, search, Favorites filter, and
+     a list of saved reviews with thumbnail and snippet.
 - **Tablet / small laptop (≤1119px)** — the rail collapses to a 76px icon rail;
   the history panel becomes a slide-in drawer opened from a sticky "History"
   button; "New review" and selecting an item work from the drawer.
-- **Phone / Cordova (≤839px)** — the rail is hidden, a compact top bar shows the
+- **Phone (≤839px)** — the rail is hidden, a compact top bar shows the
   brand and History button (with count badge), the composer stacks vertically,
   and a bottom tab bar switches Home / Saved / Stores / Settings. The history
   drawer and inspector modal adapt to small screens.
@@ -300,72 +296,12 @@ display/headings and Inter for body (loaded from Google Fonts with system
 fallbacks). Rounded cards (20–26px), pill chips, subtle shadows, and
 `prefers-reduced-motion` support.
 
-Views: **Saved** (favorited reviews with one-click copy/unfavorite), **Shops /
-Marketplaces** (from `/api/marketplaces` + how to add URLs), **Settings**
-(read-only server/config status from `/api/health` + how-it-works steps), and an
-**Inspector modal** for any history item (full review, your note, product, and
-buyer-review context, favorite toggle and delete with confirmation).
+Views: **Saved** (favorited reviews with one-click copy/unfavorite), **Stores**
+(supported stores), **Settings** (basic connection status), and an **Inspector
+modal** for any history item (review text, favorite toggle, delete).
 
 History actions update optimistically: toggling a favorite or deleting from the
 inspector refreshes the panel and Saved view. Whenever a new review completes,
 search/favorite filters are reset so the new entry is visible at the top.
 
 ---
-
-## Cordova (Android + iOS)
-
-`packages/cordova` is a standalone Cordova project (not an npm workspace) whose
-`www/index.html` shell loads the hosted SPA from your server:
-
-```bash
-cd packages/cordova
-npm install
-npm run configure -- https://your-review-server.example   # writes config.xml + www/config.js
-npx cordova platform add android                          # or ios (macOS + Xcode)
-npx cordova run android
-```
-
-For local development use `http://10.0.2.2:8787` (Android emulator),
-`http://localhost:8787` (iOS simulator) or your LAN IP for a physical phone;
-`configure` enables Android cleartext traffic / iOS ATS exceptions only for
-`http://` URLs. The wrapper contains **no API keys or secrets**. See
-`packages/cordova/README.md` for details and troubleshooting.
-
----
-
-## Known limitations and notes
-
-- **Meesho has no pre-built Bright Data dataset.** Meesho and other stores go
-  through the Fetch API dataset + generic extractor, so pages that are entirely
-  client-rendered or bot-protected may yield only partial data (name, price,
-  description, images) — or fail with `unparseable_page`. The Fetch API itself
-  can take ~1 minute per URL.
-- **The Amazon reviews dataset is slow (~3–4 minutes) and frequently blocked**
-  ("Sign in to see customer reviews"). That is why Amazon relies first on the
-  buyer quotes embedded in the product payload; the separate reviews call only
-  happens when fewer than four quotes are present and is non-fatal on failure.
-- **Flipkart reviews need a SKU**; when the product record and URL give none, the
-  scrape returns the listing's embedded reviews with a warning.
-- **No authentication / multi-user isolation.** History is shared across
-  everyone who can reach the server. Put it behind auth or a private network
-  before exposing it publicly.
-- **Scraping is a synchronous request.** The browser holds the `POST /api/scrape`
-  connection while Bright Data works; there is no background queue UI yet, though
-  `scrape_jobs` is recorded for auditing.
-- **Cordova builds need native toolchains** (Android Studio/SDK/JDK, Xcode +
-  CocoaPods) which are not bundled here; only the wrapper, configuration script
-  and docs are provided.
-- **Price/rating display** uses whatever the listing exposes; currencies other
-  than INR may appear as returned by the marketplace (e.g. USD on amazon.com).
-- **Tone and safety are prompt-enforced** with output normalization as a second
-  pass; always skim a generated review before posting it.
-
-## Security checklist
-
-- Keys (`GEMINI_API_KEY`, `BRIGHT_DATA_API_KEY`) are read only in
-  `packages/server/src/config.ts`; the Gemini key is sent as a request header.
-- The built client bundle contains no secrets (verify `packages/web/dist` if you
-  change the web config); only `VITE_API_BASE` (a public URL) is build-time.
-- `.env`, embedded PostgreSQL data (`.pgdata`), logs and Cordova platform build
-  output are git-ignored.
-- Request bodies are size-limited (256 KB) and validated with `zod`.
