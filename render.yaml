@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: product-review-writer-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build -w @review-writter/server
+    startCommand: npm run start -w @review-writter/server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: BRIGHT_DATA_API_KEY
+        sync: false
