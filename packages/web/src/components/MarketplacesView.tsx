@@ -42,7 +42,7 @@ export function MarketplacesView() {
         </div>
       )}
 
-      {!loading && (error || items.length === 0) && !loading && (
+      {!loading && (error || items.length === 0) && (
         <div className="mp-grid">
           {[{code:'amazon',name:'Amazon'},{code:'flipkart',name:'Flipkart'},{code:'meesho',name:'Meesho'},{code:'other',name:'Other store'}].map((mp) => (
             <article className="mp-card" key={mp.code}>

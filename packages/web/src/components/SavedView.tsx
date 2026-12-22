@@ -76,8 +76,8 @@ export function SavedView({ version, onOpen, onGoHome, onToast, onChanged }: Sav
       {!loading && error && (
         <div className="view-state card dashed">
           <span className="empty-icon warm"><SparklesIcon size={22} /></span>
-          <strong>Nothing saved yet</strong>
-          <p>Save a review you like and it will show up here.</p>
+          <strong>Save reviews you love</strong>
+          <p>When you write a review, tap Save and it will appear here.</p>
           <button type="button" className="btn btn-dark btn-sm" onClick={onGoHome}>Write a review</button>
         </div>
       )}
