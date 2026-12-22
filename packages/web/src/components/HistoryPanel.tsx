@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import type { HistoryItem } from '../types';
-import { AlertIcon, PlusIcon, SearchIcon, StarIcon, XIcon } from './Icons';
+import { PlusIcon, SearchIcon, StarIcon, XIcon } from './Icons';
 import { Thumb } from './Thumb';
 
 interface HistoryPanelProps {
@@ -115,21 +115,25 @@ export function HistoryPanel({
 
         {!showSkeleton && error && items.length === 0 && (
           <div className="history-empty">
-            <span className="empty-icon error"><AlertIcon size={20} /></span>
-            <strong>Couldn&apos;t load history</strong>
-            <p>{error}</p>
-            <button type="button" className="btn btn-outline btn-sm" onClick={onRetry}>Try again</button>
+            <span className="empty-icon"><StarIcon size={20} /></span>
+            <strong>Write your first review</strong>
+            <p>Paste a product link and your review will show up here.</p>
+            <button type="button" className="btn btn-outline btn-sm" onClick={onNewReview}>Write a review</button>
           </div>
         )}
 
         {!showSkeleton && !error && items.length === 0 && (
           <div className="history-empty">
             <span className="empty-icon">{hasFilter ? <SearchIcon size={20} /> : <StarIcon size={20} />}</span>
-            <strong>{hasFilter ? 'No matching reviews' : 'No reviews yet'}</strong>
-            <p>{hasFilter ? 'Try a different search.' : 'Reviews you generate will appear here.'}</p>
-            {hasFilter && (
+            <strong>{hasFilter ? 'No matching reviews' : 'Write your first review'}</strong>
+            <p>{hasFilter ? 'Try a different search.' : 'Paste a product link and your review will show up here.'}</p>
+            {hasFilter ? (
               <button type="button" className="btn btn-outline btn-sm" onClick={() => { onQueryChange(''); onFavOnlyChange(false); }}>
                 Clear filters
+              </button>
+            ) : (
+              <button type="button" className="btn btn-outline btn-sm" onClick={onNewReview}>
+                Write a review
               </button>
             )}
           </div>
