@@ -17,6 +17,16 @@ packages/
 
 ---
 
+## Recent updates
+
+- **4–6 line reviews (strict):** Prompt updated to `v3-4to6-lines` and server-side normalization now enforces 4–6 lines (one sentence per line, no invented content). Output token budget was raised (default 450, max 500) to avoid truncation.
+- **Simplified UI:** Home, product preview, review output, history, saved, inspector, settings, and stores show only essential info. Internal/debug details (model/tokens/prompt/adapter/cache/buyer-quote clutter) were removed, and raw fetch errors were replaced with friendly empty/fallback states.
+- **Cleanup:** Removed the unused `packages/cordova` wrapper and dead UI code. Secrets/local artifacts remain ignored (`.env*`, `dist/`, `node_modules/`, `.pgdata/`).
+- **Deploy + connection:** Frontend deployed on Vercel (`https://producy-review-writer.vercel.app`). Added Render backend config (`render.yaml`) and connected the frontend via `VITE_API_BASE` to `https://product-review-writer.onrender.com`.
+- **Live backend setup:** Set `DATABASE_URL`, `GEMINI_API_KEY`, and `BRIGHT_DATA_API_KEY` on the Render service and redeploy. Verify with `GET /api/health` (`db`, `geminiConfigured`, `brightDataConfigured` should be ready).
+
+---
+
 ## Features
 
 - **Scrape once, reuse raw data** — listing details (name, price + currency,
