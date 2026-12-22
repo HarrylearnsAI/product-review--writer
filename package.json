@@ -1,0 +1,25 @@
+{
+  "name": "review-writter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Product review writer: scrape product listings, generate human-sounding buyer reviews with Gemini, stream via SSE, persist history in PostgreSQL.",
+  "workspaces": [
+    "packages/server",
+    "packages/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c blue,green \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:server": "npm run dev -w @review-writter/server",
+    "dev:web": "npm run dev -w @review-writter/web",
+    "build": "npm run build -w @review-writter/web && npm run build -w @review-writter/server",
+    "start": "npm run start -w @review-writter/server",
+    "typecheck": "npm run typecheck -w @review-writter/server && npm run typecheck -w @review-writter/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "vercel": "^69.7.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
