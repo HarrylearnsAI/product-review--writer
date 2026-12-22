@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, errorMessage } from '../api';
 import type { HistoryItem } from '../types';
-import { AlertIcon, CopyIcon, SparklesIcon, StarIcon } from './Icons';
+import { CopyIcon, SparklesIcon, StarIcon } from './Icons';
 import { Thumb } from './Thumb';
 
 interface SavedViewProps {
@@ -74,11 +74,11 @@ export function SavedView({ version, onOpen, onGoHome, onToast, onChanged }: Sav
       )}
 
       {!loading && error && (
-        <div className="view-state card">
-          <span className="empty-icon error"><AlertIcon size={20} /></span>
-          <strong>Couldn&apos;t load saved reviews</strong>
-          <p>{error}</p>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => void load()}>Try again</button>
+        <div className="view-state card dashed">
+          <span className="empty-icon warm"><SparklesIcon size={22} /></span>
+          <strong>Nothing saved yet</strong>
+          <p>Save a review you like and it will show up here.</p>
+          <button type="button" className="btn btn-dark btn-sm" onClick={onGoHome}>Write a review</button>
         </div>
       )}
 

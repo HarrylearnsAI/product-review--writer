@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, errorMessage } from '../api';
+import { api } from '../api';
 import type { MarketplaceInfo } from '../types';
-import { AlertIcon, GlobeIcon, StoreIcon } from './Icons';
+import { GlobeIcon, StoreIcon } from './Icons';
 
 export function MarketplacesView() {
   const [items, setItems] = useState<MarketplaceInfo[]>([]);
@@ -14,7 +14,7 @@ export function MarketplacesView() {
     try {
       setItems(await api.getMarketplaces());
     } catch (err) {
-      setError(errorMessage(err));
+      setError('unavailable');
     } finally {
       setLoading(false);
     }
@@ -42,16 +42,25 @@ export function MarketplacesView() {
         </div>
       )}
 
-      {!loading && error && (
-        <div className="view-state card">
-          <span className="empty-icon error"><AlertIcon size={20} /></span>
-          <strong>Couldn&apos;t load stores</strong>
-          <p>{error}</p>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => void load()}>Try again</button>
+      {!loading && (error || items.length === 0) && !loading && (
+        <div className="mp-grid">
+          {[{code:'amazon',name:'Amazon'},{code:'flipkart',name:'Flipkart'},{code:'meesho',name:'Meesho'},{code:'other',name:'Other store'}].map((mp) => (
+            <article className="mp-card" key={mp.code}>
+              <span className={`mp-icon ${mp.code === 'other' ? 'generic' : ''}`} aria-hidden="true">
+                {mp.code === 'other' ? <GlobeIcon size={20} /> : <StoreIcon size={20} />}
+              </span>
+              <div className="mp-body">
+                <div className="mp-head">
+                  <h3>{mp.name}</h3>
+                </div>
+                <p className="mp-notes">{mp.name === 'Other store' ? 'Paste a link from most public product pages.' : `Paste a ${mp.name} product link to get started.`}</p>
+              </div>
+            </article>
+          ))}
         </div>
       )}
 
-      {!loading && !error && (
+      {!loading && !error && items.length > 0 && (
         <div className="mp-grid">
           {items.map((mp) => (
             <article className="mp-card" key={mp.code}>

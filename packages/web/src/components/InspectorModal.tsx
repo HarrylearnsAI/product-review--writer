@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, errorMessage } from '../api';
 import type { HistoryDetailResponse, HistoryItem } from '../types';
-import { AlertIcon, CheckIcon, CopyIcon, ExternalLinkIcon, StarIcon, TrashIcon, XIcon } from './Icons';
+import { CheckIcon, CopyIcon, ExternalLinkIcon, StarIcon, TrashIcon, XIcon } from './Icons';
 import { Thumb } from './Thumb';
 import { marketplaceLabel } from '../format';
 
@@ -113,11 +113,8 @@ export function InspectorModal({ id, onClose, onChanged, onDeleted, onToast }: I
 
         {!loading && error && (
           <div className="modal-state">
-            <span className="empty-icon error">
-              <AlertIcon size={20} />
-            </span>
             <strong>Couldn&apos;t open this review</strong>
-            <p>{error}</p>
+            <p>Please try again.</p>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => void load()}>
               Try again
             </button>

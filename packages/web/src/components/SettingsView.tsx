@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, errorMessage } from '../api';
 import type { HealthInfo } from '../types';
-import { AlertIcon, LockIcon, RefreshIcon, SettingsIcon } from './Icons';
+import { LockIcon, RefreshIcon, SettingsIcon } from './Icons';
 
 function StatusPill({ ok, okText, offText }: { ok: boolean; okText: string; offText: string }) {
   return (
@@ -52,12 +52,12 @@ export function SettingsView() {
       )}
 
       {error && !health && (
-        <div className="view-state card">
-          <span className="empty-icon error"><AlertIcon size={20} /></span>
-          <strong>Couldn&apos;t reach the server</strong>
-          <p>{error}</p>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => void load()}>Try again</button>
-        </div>
+        <section className="settings-card">
+          <div className="settings-card-head">
+            <h2>Status</h2>
+          </div>
+          <p className="hero-lede" style={{margin:0}}>Connect the server to start generating reviews.</p>
+        </section>
       )}
 
       {health && (
